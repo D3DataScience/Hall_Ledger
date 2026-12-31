@@ -101,7 +101,7 @@
     statistical: [
       {
         id: "bondsba01",
-        label: "Statistical Induction",
+        label: "Automatic Induction",
         name: "Barry Bonds",
         href: "./milestone-players/bondsba01.html",
         image: "./images/players/bondsba01.jpg",
@@ -116,7 +116,7 @@
       },
       {
         id: "pujolal01",
-        label: "Statistical Induction",
+        label: "Automatic Induction",
         name: "Albert Pujols",
         href: "./milestone-players/pujolal01.html",
         image: "./images/players/pujolal01.jpg",
@@ -131,7 +131,7 @@
       },
       {
         id: "clemero02",
-        label: "Statistical Induction",
+        label: "Automatic Induction",
         name: "Roger Clemens",
         href: "./milestone-players/clemero02.html",
         image: "./images/players/clemero02.jpg",
@@ -210,7 +210,7 @@
     corrective: [
       {
         id: "loftoke01",
-        label: "Corrective Induction",
+        label: "Personal Selection",
         name: "Kenny Lofton",
         href: "./retired-players/loftoke01.html",
         image: "./images/players/loftoke01.jpg",
@@ -225,7 +225,7 @@
       },
       {
         id: "grichbo01",
-        label: "Corrective Induction",
+        label: "Personal Selection",
         name: "Bobby Grich",
         href: "./retired-players/grichbo01.html",
         image: "./images/players/grichbo01.jpg",
@@ -240,7 +240,7 @@
       },
       {
         id: "whitalo01",
-        label: "Corrective Induction",
+        label: "Personal Selection",
         name: "Lou Whitaker",
         href: "./retired-players/whitalo01.html",
         image: "./images/players/whitalo01.jpg",
@@ -358,6 +358,57 @@
     ].join("");
   }
 
-  // Render the static-on-refresh homepage mix.
+  const statColumns = new Map([
+    ["Hits", ["bat", "H"]], ["HR", ["bat", "HR"]], ["RBI", ["bat", "RBI"]],
+    ["SB", ["bat", "SB"]], ["R", ["bat", "R"]],
+    ["Wins", ["pit", "W"]], ["SO", ["pit", "SO"]], ["ERA", ["pit", "ERA"]]
+  ]);
+
+  async function stageCard(card) {
+    const href = card.querySelector(".featured-player-link").getAttribute("href");
+    const page = href.match(/^\.\/((?:active-|milestone-|retired-)?players\/[a-z0-9]+)\.html$/)[1];
+    const { version, tables } = await readLedgerTables(page);
+    const items = Array.from(card.querySelectorAll(".featured-player-stats div"));
+    const columns = items.map(item => statColumns.get(item.querySelector("dt").textContent));
+    const roles = new Set(columns.map(([role]) => role));
+    if (items.length !== 3 || roles.size !== tables.length) throw new Error("Unexpected card layout");
+    for (const table of tables) {
+      // Unlike a player page, a card has no local table to check coverage against.
+      if (!roles.has(table.layout) || table.rows.some(row => row.includes(null)) ||
+          table.rows.reduce((sum, row) => sum + Number(row[3]), 0) !== Number(table.totals[0])) {
+        throw new Error("Incomplete featured stats");
+      }
+    }
+    const war = card.querySelector(".featured-player-war-value");
+    const updates = [[war, careerLedgerWar(tables)]];
+    columns.forEach(([role, field], index) => {
+      const table = tables.find(t => t.layout === role);
+      const value = table.totals[table.headers.indexOf(field) - 3];
+      const count = field !== "ERA";
+      if (count ? !/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) : !/^\d+\.\d{2}$/.test(value)) {
+        throw new Error("Missing featured stat");
+      }
+      updates.push([items[index].querySelector("dd"), count ? Number(value).toLocaleString("en-US") : value]);
+    });
+    if (updates.some(([node]) => !node)) throw new Error("Incomplete card");
+    return { version, updates };
+  }
+
+  async function refreshFeaturedStats() {
+    if (location.protocol === "file:") return;
+    try {
+      const cards = Array.from(grid.querySelectorAll(".featured-player-card"));
+      const results = await Promise.all(cards.map(stageCard));
+      if (new Set(results.map(r => r.version)).size !== 1) return;
+      for (const { updates } of results) {
+        for (const [node, value] of updates) node.textContent = value;
+      }
+    } catch {
+      // Keep the complete static set when any profile is unavailable or incomplete.
+    }
+  }
+
+  // Choose the featured players once. Only their displayed numbers change.
   renderFeaturedPlayers();
+  refreshFeaturedStats();
 })();

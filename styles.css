@@ -776,9 +776,6 @@ a:hover {
 .player-side-stat-value {
   margin: 0;
   font-size: 22px;
-  font-weight: 700;
-  color: #111111;
-  font-family: Georgia, "Times New Roman", serif;
 }
 
 .player-team-block {
@@ -996,6 +993,19 @@ h3 {
   text-decoration: underline;
 }
 
+/* Use the same plain text for player stats and preserve labels such as fWAR. */
+.featured-player-war,
+.featured-player-stats,
+.player-side-stat .player-card-label,
+.player-side-stat-value,
+.season-stats-table th,
+.season-stats-table td {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #111111;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .season-stats-table {
   table-layout: auto;
   font-size: 12px;
@@ -1012,7 +1022,6 @@ h3 {
 
 .season-stats-table th {
   background: var(--stat-head);
-  color: #22313f;
   text-align: center;
   cursor: pointer;
   position: sticky;
@@ -1055,6 +1064,10 @@ h3 {
   background: #eef2e6;
   border-top: 2px solid #b8c3b1;
   font-weight: 700;
+}
+
+.season-stats-table tfoot strong {
+  font-weight: inherit;
 }
 
 .career-stats-row td:first-child,
@@ -1202,17 +1215,11 @@ h3 {
 .featured-player-war-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: none;
-  color: var(--muted);
 }
 
 .featured-player-war-value {
   font-size: 26px;
   line-height: 1;
-  font-weight: 700;
-  color: #111111;
-  font-family: Georgia, "Times New Roman", serif;
 }
 
 .featured-player-stats {
@@ -1234,17 +1241,11 @@ h3 {
   margin: 0;
   font-size: 10px;
   font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .featured-player-stats dd {
   margin: 2px 0 0;
   font-size: 17px;
-  font-weight: 700;
-  color: #111111;
-  font-family: Georgia, "Times New Roman", serif;
 }
 
 .featured-player-chip-row {

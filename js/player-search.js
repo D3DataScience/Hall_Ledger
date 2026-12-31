@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const createResultMarkup = (player) => `
     <a class="topbar-search-result" href="${buildHref(player.path)}">
       <span class="topbar-search-name">${player.name}</span>
-      <span class="topbar-search-meta">${player.status} - ${player.note}</span>
+      <span class="topbar-search-meta">${player.status}${player.note && player.note !== player.status ? ` - ${player.note}` : ""}</span>
     </a>
   `;
 
