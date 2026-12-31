@@ -1,0 +1,2 @@
+player_id,kind,year,team,evidence
+kimbrcr01,pit,2026,3 Tms,MLB KCR 13 + NYM 14 + TBR 19 = 46 games | https://statsapi.mlb.com/api/v1/people/518886/stats?stats=season&group=pitching&season=2026

@@ -1,0 +1,41 @@
+# Separate paid service. Requires explicit spending approval.
+services:
+  - type: cron
+    name: hall-ledger-refresh
+    runtime: python
+    branch: ledger-api
+    autoDeployTrigger: "off"
+    plan: 0.5c-512mb
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+    schedule: "30 1,11,19 * 3-10 *"  # UTC
+    buildCommand: python -m pip install -r requirements.txt
+    # Default to local checks. Configure write access only on this job after review.
+    startCommand: |
+      set -eu
+      export HALL_REVIEWS="$PWD/data/fangraphs_active_verified.csv"
+      export HALL_TEAM_LABELS="$PWD/data/fangraphs_active_labels.csv"
+      # One-off tasks must never become a repeating seasonal schedule.
+      case "${HALL_JOB_MODE:-audit}" in
+        dry-run|first|rollback)
+          now=$(date -u +%Y%m%d%H) || exit 2
+          case "$now" in *01|*11|*19) echo "Reserved scheduler hour" >&2; exit 2 ;; esac
+          if [ -z "$now" ] || [ "${HALL_RUN_HOUR:-}" != "$now" ]; then
+            echo "One-off UTC approval window missing or expired" >&2
+            exit 2
+          fi ;;
+      esac
+      case "${HALL_JOB_MODE:-audit}" in
+        audit) exec python -B -m backend.ledger audit --scheduled ;;
+        dry-run) exec python -B -m backend.ledger dry-run --scheduled ;;
+        first)
+          : "${HALL_APPROVED_REVIEWS_SHA256:?Missing approved review digest}"
+          exec python -B -m backend.ledger refresh --scheduled --expect "${HALL_EXPECT_VERSION:?Missing current version}" ;;
+        refresh)
+          : "${HALL_APPROVED_REVIEWS_SHA256:?Missing approved review digest}"
+          exec python -B -m backend.ledger refresh --scheduled ;;
+        rollback)
+          exec python -B -m backend.ledger rollback --expect "${HALL_EXPECT_VERSION:?Missing current version}" --target "${HALL_ROLLBACK_VERSION:?Missing rollback target}" ;;
+        *) echo "Unknown HALL_JOB_MODE" >&2; exit 2 ;;
+      esac

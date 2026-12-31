@@ -1,0 +1,16 @@
+# Free API only. No scheduler, disk or database is provisioned.
+services:
+  - type: web
+    name: hall-ledger-api
+    runtime: python
+    branch: ledger-api
+    autoDeployTrigger: "off"
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: gunicorn --bind "0.0.0.0:$PORT" --workers 1 --threads 4 'backend.wsgi:create_app()'
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.10"
+      - key: HALL_MONGO_READ_URI
+        sync: false
