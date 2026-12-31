@@ -83,7 +83,7 @@ def original_pages(base):
         for table in tables:
             if table["layout"] == "legacy":
                 table["rows"] = [r for r in table["rows"] if r[1] != "2 Tms"]
-    with (ROOT / "data/pitching_corrections.csv").open(encoding="utf-8-sig", newline="") as stream:
+    with (ROOT / "backend/migrations/pitching_corrections.csv").open(encoding="utf-8-sig", newline="") as stream:
         for edit in csv.DictReader(stream):
             table, = (t for t in pages[edit["page"]] if t["layout"] == "pit")
             i = table["headers"].index(edit["field"])
@@ -125,17 +125,21 @@ def validate(pages, prior):
 
 
 def history():
-    """Matched CSV seasons are coverage requirements, never inferred IDs."""
+    """Only matched seasons contribute coverage. Preserve multi-team labels."""
     teams = {}
-    for kind, prefix in [("bat", "batting"), ("pit", "pitching")]:
-        path = ROOT / "data" / f"fangraphs_{prefix}_seasons.csv"
-        with path.open(encoding="utf-8-sig", newline="") as handle:
-            for r in csv.DictReader(handle):
-                if r[prefix + "_match_type"] == "missing":
-                    continue
-                key = r["playerID"], kind, r["season"]
-                if r[prefix + "_match_type"] != "matched" or key in teams:
-                    raise ValueError(key)
-                teams[key] = r["team"]
+    path = ROOT / "backend/updater/season_coverage.csv"
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle, strict=True)
+        if next(reader, None) != ["playerID", "kind", "season", "team"]:
+            raise ValueError("Invalid season coverage header")
+        for player, kind, year, team in reader:
+            key = player, kind, year
+            if (key in teams or not re.fullmatch(r"[a-z0-9]+", player)
+                    or kind not in ("bat", "pit") or not re.fullmatch(r"[0-9]{4}", year)
+                    or not re.fullmatch(r"[A-Z0-9]{2,4}|[2-9] Tms", team)):
+                raise ValueError(f"Invalid or duplicate season coverage: {key}")
+            teams[key] = team
+    if not teams:
+        raise ValueError("Empty season coverage")
     return teams
 

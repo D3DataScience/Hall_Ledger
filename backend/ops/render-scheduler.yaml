@@ -14,8 +14,8 @@ services:
     # Default to local checks. Configure write access only on this job after review.
     startCommand: |
       set -eu
-      export HALL_REVIEWS="$PWD/data/fangraphs_active_verified.csv"
-      export HALL_TEAM_LABELS="$PWD/data/fangraphs_active_labels.csv"
+      export HALL_REVIEWS="$PWD/backend/updater/fangraphs_active_verified.csv"
+      export HALL_TEAM_LABELS="$PWD/backend/updater/fangraphs_active_labels.csv"
       # One-off tasks must never become a repeating seasonal schedule.
       case "${HALL_JOB_MODE:-audit}" in
         dry-run|first|rollback)

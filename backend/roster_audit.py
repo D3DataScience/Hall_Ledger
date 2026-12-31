@@ -12,7 +12,7 @@ from urllib.request import urlopen
 
 COMMIT = "836c6e8ad3904d175a6efa858eccc54a59bb8b53"
 URL = "https://raw.githubusercontent.com/chadwickbureau/register/{}/data/people-{}.csv"
-ROSTER = Path(__file__).resolve().parent.parent / "data" / "fangraphs_player_pool.csv"
+ROSTER = Path(__file__).resolve().parent / "roster" / "fangraphs_player_pool.csv"
 
 
 def load_roster(path=ROSTER):
