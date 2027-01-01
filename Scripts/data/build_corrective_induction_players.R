@@ -1,4 +1,6 @@
 # Builds the corrective-induction player dataset for retired players added outside the automatic lanes.
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(Lahman)
   library(dplyr)
@@ -6,8 +8,6 @@ suppressPackageStartupMessages({
   library(stringr)
   library(tibble)
 })
-
-dir.create("data", showWarnings = FALSE)
 
 safe_first <- function(x) {
   x <- x[!is.na(x) & x != ""]
@@ -22,20 +22,8 @@ format_average <- function(num, den, digits = 3) {
   ifelse(den > 0, round(num / den, digits), NA_real_)
 }
 
-seed_path <- "data/corrective_induction_players_seed.csv"
-if (!file.exists(seed_path)) {
-  write_csv(
-    tibble(
-      playerID = character(),
-      name = character(),
-      corrective_status = character(),
-      corrective_note = character(),
-      corrective_class_year = integer(),
-      include_in_directory = logical()
-    ),
-    seed_path
-  )
-}
+seed_path <- "_maintenance/selection/corrective_induction_players_seed.csv"
+if (!file.exists(seed_path)) stop("Missing reviewed input: ", seed_path, call. = FALSE)
 
 retired_seed <- read_csv(seed_path, show_col_types = FALSE) %>%
   {
@@ -199,9 +187,9 @@ title_awards <- AwardsPlayers %>%
 
 existing_player_ids <- c()
 for (path in c(
-  "data/hall_of_fame_lahman_players.csv",
-  "data/non_hof_milestone_players.csv",
-  "data/active_hall_candidates.csv"
+  "_maintenance/work/roster/hall_of_fame_lahman_players.csv",
+  "_maintenance/work/roster/non_hof_milestone_players.csv",
+  "_maintenance/work/roster/active_hall_candidates.csv"
 )) {
   if (file.exists(path)) {
     existing_player_ids <- c(existing_player_ids, read_csv(path, show_col_types = FALSE)$playerID)
@@ -252,6 +240,6 @@ retired_players <- retired_seed %>%
   ) %>%
   arrange(name)
 
-write_csv(retired_players, "data/corrective_induction_players.csv")
+write_csv(retired_players, "_maintenance/work/roster/corrective_induction_players.csv")
 
-message("Wrote data/corrective_induction_players.csv")
+message("Wrote _maintenance/work/roster/corrective_induction_players.csv")

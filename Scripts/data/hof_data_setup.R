@@ -1,6 +1,8 @@
 # Hall Ledger official Hall data builder
 
 # Builds the official Hall of Fame player dataset and supporting Hall Ledger metadata from Lahman.
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(Lahman)
   library(dplyr)
@@ -9,7 +11,7 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-dir.create("data", showWarnings = FALSE)
+dir.create("_maintenance/generated/reports", recursive = TRUE, showWarnings = FALSE)
 
 safe_first <- function(x) {
   x <- x[!is.na(x) & x != ""]
@@ -223,7 +225,7 @@ hall_players_master <- bind_rows(hall_players, recent_player_rows) %>%
   filter(playerID != "grantfr99") %>%
   arrange(name)
 
-write_csv(hall_players_master, "data/hall_of_fame_lahman_players.csv")
-write_csv(recent_official, "data/official_hof.csv")
+write_csv(hall_players_master, "_maintenance/work/roster/hall_of_fame_lahman_players.csv")
+write_csv(recent_official, "_maintenance/generated/reports/official_hof.csv")
 
-message("Wrote data/hall_of_fame_lahman_players.csv and data/official_hof.csv")
+message("Wrote _maintenance/work/roster/hall_of_fame_lahman_players.csv and _maintenance/generated/reports/official_hof.csv")

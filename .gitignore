@@ -1,3 +1,6 @@
 .vscode/
 data/fangraphs_cache/
 data/player_photo_download_log.csv
+/_maintenance/generated/
+/_maintenance/work/
+/_maintenance/init-*/

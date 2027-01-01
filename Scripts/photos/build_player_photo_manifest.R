@@ -1,44 +1,44 @@
 # Hall Ledger player photo manifest builder
 # Builds the sitewide photo manifest used for image discovery and downloads.
 
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(readr)
   library(dplyr)
   library(tibble)
 })
 
-dir.create("data", showWarnings = FALSE)
-
-hall_players <- if (file.exists("data/hall_of_fame_lahman_players.csv")) {
-  read_csv("data/hall_of_fame_lahman_players.csv", show_col_types = FALSE) %>%
+hall_players <- if (file.exists("_maintenance/work/roster/hall_of_fame_lahman_players.csv")) {
+  read_csv("_maintenance/work/roster/hall_of_fame_lahman_players.csv", show_col_types = FALSE) %>%
     transmute(playerID, name, source_group = "Official Inductions", bbref_url)
 } else {
   tibble(playerID = character(), name = character(), source_group = character(), bbref_url = character())
 }
 
-milestone_players <- if (file.exists("data/non_hof_milestone_players.csv")) {
-  read_csv("data/non_hof_milestone_players.csv", show_col_types = FALSE) %>%
+milestone_players <- if (file.exists("_maintenance/work/roster/non_hof_milestone_players.csv")) {
+  read_csv("_maintenance/work/roster/non_hof_milestone_players.csv", show_col_types = FALSE) %>%
     transmute(playerID, name, source_group = "Statistical Inductions", bbref_url)
 } else {
   tibble(playerID = character(), name = character(), source_group = character(), bbref_url = character())
 }
 
-active_players <- if (file.exists("data/active_hall_candidates.csv")) {
-  read_csv("data/active_hall_candidates.csv", show_col_types = FALSE) %>%
+active_players <- if (file.exists("_maintenance/work/roster/active_hall_candidates.csv")) {
+  read_csv("_maintenance/work/roster/active_hall_candidates.csv", show_col_types = FALSE) %>%
     transmute(playerID, name, source_group = "Active Inductions", bbref_url)
 } else {
   tibble(playerID = character(), name = character(), source_group = character(), bbref_url = character())
 }
 
-retired_players <- if (file.exists("data/corrective_induction_players.csv")) {
-  read_csv("data/corrective_induction_players.csv", show_col_types = FALSE) %>%
+retired_players <- if (file.exists("_maintenance/work/roster/corrective_induction_players.csv")) {
+  read_csv("_maintenance/work/roster/corrective_induction_players.csv", show_col_types = FALSE) %>%
     transmute(playerID, name, source_group = "Corrective Inductions", bbref_url)
 } else {
   tibble(playerID = character(), name = character(), source_group = character(), bbref_url = character())
 }
 
-existing_manifest <- if (file.exists("data/player_photo_manifest.csv")) {
-  read_csv("data/player_photo_manifest.csv", show_col_types = FALSE)
+existing_manifest <- if (file.exists("_maintenance/work/photos/player_photo_manifest.csv")) {
+  read_csv("_maintenance/work/photos/player_photo_manifest.csv", show_col_types = FALSE)
 } else {
   tibble(
     playerID = character(),
@@ -101,6 +101,6 @@ player_manifest <- bind_rows(
   ) %>%
   arrange(name)
 
-write_csv(player_manifest, "data/player_photo_manifest.csv")
+write_csv(player_manifest, "_maintenance/work/photos/player_photo_manifest.csv")
 
-message("Wrote data/player_photo_manifest.csv")
+message("Wrote _maintenance/work/photos/player_photo_manifest.csv")

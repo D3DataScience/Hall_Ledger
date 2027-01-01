@@ -1,5 +1,7 @@
 # Hall Ledger photo downloader from a direct URL manifest
-# Downloads player images from the manifest into the local project image folder.
+# Downloads player images from the manifest into the isolated legacy preview.
+
+sys.source("Scripts/prepare_work.R", envir = environment())
 
 suppressPackageStartupMessages({
   library(readr)
@@ -9,11 +11,11 @@ suppressPackageStartupMessages({
   library(httr)
 })
 
-dir.create(file.path("images", "players"), recursive = TRUE, showWarnings = FALSE)
-dir.create("data", showWarnings = FALSE)
+dir.create(file.path("_maintenance/generated/site/images", "players"), recursive = TRUE, showWarnings = FALSE)
+dir.create("_maintenance/generated", recursive = TRUE, showWarnings = FALSE)
 
-manifest_path <- "data/player_photo_manifest.csv"
-log_path <- "data/player_photo_download_log.csv"
+manifest_path <- "_maintenance/work/photos/player_photo_manifest.csv"
+log_path <- "_maintenance/generated/player_photo_download_log.csv"
 log_columns <- c("playerID", "name", "bbref_url", "image_url", "image_source", "local_path", "status", "file_name", "timestamp")
 
 normalize_download_log <- function(log_df) {
@@ -46,7 +48,7 @@ normalize_download_log <- function(log_df) {
       ),
       local_path = if_else(
         (is.na(local_path) | local_path == "") & !is.na(file_name) & file_name != "",
-        file.path("images", "players", file_name),
+        file.path("_maintenance/generated/site/images", "players", file_name),
         local_path
       )
     ) %>%
@@ -54,8 +56,7 @@ normalize_download_log <- function(log_df) {
 }
 
 if (!file.exists(manifest_path)) {
-  stop("Missing data/player_photo_manifest.csv. Run Scripts/build_player_photo_manifest.R first.")
-  quit(save = "no")
+  stop("Missing _maintenance/work/photos/player_photo_manifest.csv. Run Scripts/photos/build_player_photo_manifest.R first.")
 }
 
 manifest <- read_csv(manifest_path, show_col_types = FALSE)
@@ -97,11 +98,11 @@ append_log <- function(entry) {
 }
 
 has_local_image <- function(player_id) {
-  any(file.exists(file.path("images", "players", paste0(player_id, c(".jpg", ".jpeg", ".png", ".webp")))))
+  any(file.exists(file.path("_maintenance/generated/site/images", "players", paste0(player_id, c(".jpg", ".jpeg", ".png", ".webp")))))
 }
 
 remove_existing_local_images <- function(player_id) {
-  existing_files <- file.path("images", "players", paste0(player_id, c(".jpg", ".jpeg", ".png", ".webp")))
+  existing_files <- file.path("_maintenance/generated/site/images", "players", paste0(player_id, c(".jpg", ".jpeg", ".png", ".webp")))
   existing_files <- existing_files[file.exists(existing_files)]
   if (length(existing_files) > 0) {
     file.remove(existing_files)
@@ -154,7 +155,6 @@ queue <- manifest %>%
 
 if (nrow(queue) == 0) {
   message("No remaining manifest photos to download.")
-  quit(save = "no")
 }
 
 for (i in seq_len(nrow(queue))) {
@@ -172,7 +172,7 @@ for (i in seq_len(nrow(queue))) {
 
   extension <- detect_extension(image_url, response)
   file_name <- paste0(player_id, ".", extension)
-  destination <- file.path("images", "players", file_name)
+  destination <- file.path("_maintenance/generated/site/images", "players", file_name)
 
   remove_existing_local_images(player_id)
   writeBin(content(response, as = "raw"), destination)

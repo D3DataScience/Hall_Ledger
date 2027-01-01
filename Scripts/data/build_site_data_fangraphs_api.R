@@ -1,4 +1,6 @@
 # Pulls FanGraphs batting and pitching data, caches it by season, and matches it back to Hall Ledger players.
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(jsonlite)
   library(httr)
@@ -10,8 +12,8 @@ suppressPackageStartupMessages({
   library(tidyr)
 })
 
-dir.create("data", showWarnings = FALSE)
-dir.create("data/fangraphs_cache", showWarnings = FALSE)
+dir.create("_maintenance/generated/reports", recursive = TRUE, showWarnings = FALSE)
+dir.create("_maintenance/generated/fangraphs_cache", showWarnings = FALSE)
 
 current_season <- as.integer(format(Sys.Date(), "%Y"))
 include_current_season <- identical(Sys.getenv("HALL_LEDGER_INCLUDE_CURRENT_SEASON"), "1")
@@ -43,18 +45,8 @@ safe_max_num <- function(x) {
   if (length(x) == 0) NA_real_ else max(x)
 }
 
-name_override_path <- "data/player_name_overrides.csv"
-if (!file.exists(name_override_path)) {
-  write_csv(
-    tibble(
-      playerID = c("speaktr01"),
-      fangraphs_name = c("Tristram Speaker"),
-      fangraphs_playerid = c("1012309"),
-      mlb_name = c("Tristram Speaker")
-    ),
-    name_override_path
-  )
-}
+name_override_path <- "_maintenance/identity/player_name_overrides.csv"
+if (!file.exists(name_override_path)) stop("Missing reviewed input: ", name_override_path, call. = FALSE)
 
 name_overrides <- read_csv(name_override_path, show_col_types = FALSE) %>%
   {
@@ -73,7 +65,7 @@ name_overrides <- read_csv(name_override_path, show_col_types = FALSE) %>%
 
 read_player_source <- function(path, source_label) {
   if (!file.exists(path)) {
-    return(tibble())
+    stop("Missing roster input: ", path, call. = FALSE)
   }
 
   read_csv(path, show_col_types = FALSE) %>%
@@ -155,7 +147,7 @@ fetch_fg_leaders <- function(stats = c("bat", "pit"), season, season_start = sea
 
 cache_path_for <- function(stats = c("bat", "pit"), season) {
   stats <- match.arg(stats)
-  file.path("data", "fangraphs_cache", paste0("fangraphs_", stats, "_", season, ".csv"))
+  file.path("_maintenance/generated", "fangraphs_cache", paste0("fangraphs_", stats, "_", season, ".csv"))
 }
 
 write_season_cache <- function(stats = c("bat", "pit"), season, fetched_rows, preserve_existing_on_empty = FALSE) {
@@ -434,10 +426,10 @@ normalize_fg_pitching <- function(df) {
 }
 
 player_pool <- bind_rows(
-  read_player_source("data/hall_of_fame_lahman_players.csv", "Official Induction"),
-  read_player_source("data/non_hof_milestone_players.csv", "Statistical Induction"),
-  read_player_source("data/active_hall_candidates.csv", "Active Induction"),
-  read_player_source("data/corrective_induction_players.csv", "Corrective Induction")
+  read_player_source("_maintenance/work/roster/hall_of_fame_lahman_players.csv", "Official Induction"),
+  read_player_source("_maintenance/work/roster/non_hof_milestone_players.csv", "Statistical Induction"),
+  read_player_source("_maintenance/work/roster/active_hall_candidates.csv", "Active Induction"),
+  read_player_source("_maintenance/work/roster/corrective_induction_players.csv", "Corrective Induction")
 ) %>%
   filter(!is.na(playerID), playerID != "", !is.na(name), name != "") %>%
   distinct(playerID, .keep_all = TRUE) %>%
@@ -674,17 +666,17 @@ coverage <- player_pool %>%
   ) %>%
   arrange(name)
 
-write_csv(player_pool, "data/fangraphs_player_pool.csv")
-write_csv(batting_matches, "data/fangraphs_batting_seasons.csv")
-write_csv(pitching_matches, "data/fangraphs_pitching_seasons.csv")
-write_csv(career_totals, "data/fangraphs_player_careers.csv")
-write_csv(coverage, "data/fangraphs_player_coverage.csv")
+write_csv(player_pool, "_maintenance/generated/reports/fangraphs_player_pool.csv")
+write_csv(batting_matches, "_maintenance/work/seasons/fangraphs_batting_seasons.csv")
+write_csv(pitching_matches, "_maintenance/work/seasons/fangraphs_pitching_seasons.csv")
+write_csv(career_totals, "_maintenance/generated/reports/fangraphs_player_careers.csv")
+write_csv(coverage, "_maintenance/generated/reports/fangraphs_player_coverage.csv")
 
 message("")
 message("Wrote:")
-message("data/fangraphs_player_pool.csv")
-message("data/fangraphs_batting_seasons.csv")
-message("data/fangraphs_pitching_seasons.csv")
-message("data/fangraphs_player_careers.csv")
-message("data/fangraphs_player_coverage.csv")
-message("data/fangraphs_cache/")
+message("_maintenance/generated/reports/fangraphs_player_pool.csv")
+message("_maintenance/work/seasons/fangraphs_batting_seasons.csv")
+message("_maintenance/work/seasons/fangraphs_pitching_seasons.csv")
+message("_maintenance/generated/reports/fangraphs_player_careers.csv")
+message("_maintenance/generated/reports/fangraphs_player_coverage.csv")
+message("_maintenance/generated/fangraphs_cache/")

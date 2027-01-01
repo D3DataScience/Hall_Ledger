@@ -1,6 +1,8 @@
 # Hall Ledger MLB photo discovery
 # Searches MLB's people API for player headshots and updates the photo manifest.
 
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(readr)
   library(dplyr)
@@ -10,10 +12,8 @@ suppressPackageStartupMessages({
   library(tibble)
 })
 
-dir.create("data", showWarnings = FALSE)
-
-manifest_path <- "data/player_photo_manifest.csv"
-name_override_path <- "data/player_name_overrides.csv"
+manifest_path <- "_maintenance/work/photos/player_photo_manifest.csv"
+name_override_path <- "_maintenance/identity/player_name_overrides.csv"
 mlb_search_api <- "https://statsapi.mlb.com/api/v1/people/search"
 mlb_headshot_template <- paste0(
   "https://img.mlbstatic.com/mlb-photos/image/upload/",
@@ -23,12 +23,13 @@ mlb_headshot_template <- paste0(
 user_agent_header <- user_agent("HallLedgerPhotoDiscovery/1.0")
 
 if (!file.exists(manifest_path)) {
-  stop("Missing data/player_photo_manifest.csv. Run Scripts/build_player_photo_manifest.R first.")
+  stop("Missing _maintenance/work/photos/player_photo_manifest.csv. Run Scripts/photos/build_player_photo_manifest.R first.")
 }
 
 manifest <- read_csv(manifest_path, show_col_types = FALSE)
 
-name_overrides <- if (file.exists(name_override_path)) {
+if (!file.exists(name_override_path)) stop("Missing reviewed input: ", name_override_path, call. = FALSE)
+name_overrides <- {
   read_csv(name_override_path, show_col_types = FALSE) %>%
     mutate(
       playerID = as.character(playerID),
@@ -36,8 +37,6 @@ name_overrides <- if (file.exists(name_override_path)) {
       mlb_name = as.character(mlb_name)
     ) %>%
     distinct(playerID, .keep_all = TRUE)
-} else {
-  tibble(playerID = character(), fangraphs_name = character(), mlb_name = character())
 }
 
 required_columns <- c("playerID", "name", "image_url", "source_group")
@@ -180,7 +179,6 @@ queue <- manifest %>%
 
 if (nrow(queue) == 0) {
   message("No MLB photo discovery work remaining.")
-  quit(save = "no")
 }
 
 for (i in seq_len(nrow(queue))) {
@@ -212,4 +210,4 @@ for (i in seq_len(nrow(queue))) {
 
 write_csv(manifest, manifest_path)
 
-message("Updated data/player_photo_manifest.csv with MLB headshot URLs.")
+message("Updated _maintenance/work/photos/player_photo_manifest.csv with MLB headshot URLs.")

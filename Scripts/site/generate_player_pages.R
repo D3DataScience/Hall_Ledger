@@ -1,5 +1,7 @@
 # Generates Hall Ledger player pages, directory pages, and the shared search index from built data files.
 
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(Lahman)
   library(dplyr)
@@ -10,11 +12,20 @@ suppressPackageStartupMessages({
   library(tidyr)
 })
 
-dir.create("players", showWarnings = FALSE)
-dir.create("milestone-players", showWarnings = FALSE)
-dir.create("active-players", showWarnings = FALSE)
-dir.create("retired-players", showWarnings = FALSE)
-dir.create("data", showWarnings = FALSE)
+# Keep legacy output separate from reviewed Pages files.
+preview <- "_maintenance/generated/site"
+for (folder in c("players", "js", "images/players")) {
+  dir.create(file.path(preview, folder), recursive = TRUE, showWarnings = FALSE)
+}
+assets <- c("styles.css", list.files("js", pattern = "[.]js$", full.names = TRUE),
+            list.files("images/players", pattern = "[.](jpg|png|jpeg|webp)$", full.names = TRUE))
+targets <- file.path(preview, assets)
+missing <- !file.exists(targets)
+if (any(missing) && !all(file.copy(assets[missing], targets[missing]))) stop("Preview assets missing")
+dir.create(file.path(preview, "milestone-players"), showWarnings = FALSE)
+dir.create(file.path(preview, "active-players"), showWarnings = FALSE)
+dir.create(file.path(preview, "retired-players"), showWarnings = FALSE)
+dir.create("_maintenance/generated/reports", recursive = TRUE, showWarnings = FALSE)
 
 safe_value <- function(x, fallback = "Unknown") {
   if (length(x) == 0) {
@@ -181,7 +192,7 @@ display_year_value <- function(player, field = c("debut", "finalGame")) {
 find_player_image <- function(player_id, page_prefix = "..") {
   exts <- c("jpg", "jpeg", "png", "webp")
   for (ext in exts) {
-    rel_path <- file.path("images", "players", paste0(player_id, ".", ext))
+    rel_path <- file.path(preview, "images", "players", paste0(player_id, ".", ext))
     if (file.exists(rel_path)) {
       return(paste0(page_prefix, "/images/players/", player_id, ".", ext))
     }
@@ -190,7 +201,7 @@ find_player_image <- function(player_id, page_prefix = "..") {
 }
 
 format_innings_pitched <- function(ip_outs) {
-  ifelse(is.na(ip_outs), NA_character_, paste0(ip_outs %/% 3, ".", ip_outs %% 3))
+  as.character(ifelse(is.na(ip_outs), NA_character_, paste0(ip_outs %/% 3, ".", ip_outs %% 3)))
 }
 
 weighted_mean_safe <- function(x, w) {
@@ -201,8 +212,8 @@ weighted_mean_safe <- function(x, w) {
 
 two_way_min_career_pa <- 50
 two_way_min_career_ip_outs <- 9
-fangraphs_batting_path <- "data/fangraphs_batting_seasons.csv"
-fangraphs_pitching_path <- "data/fangraphs_pitching_seasons.csv"
+fangraphs_batting_path <- "_maintenance/work/seasons/fangraphs_batting_seasons.csv"
+fangraphs_pitching_path <- "_maintenance/work/seasons/fangraphs_pitching_seasons.csv"
 
 if (!file.exists(fangraphs_batting_path) || !file.exists(fangraphs_pitching_path)) {
   stop(
@@ -707,23 +718,8 @@ two_way_player_summary <- batting_career_totals %>%
   ) %>%
   arrange(playerID)
 
-two_way_override_path <- "data/two_way_overrides.csv"
-if (!file.exists(two_way_override_path)) {
-  write_csv(
-    tibble(
-      playerID = c("ruthba01", "wardjo01", "dihigma99", "roganbu99", "dayle99"),
-      force_two_way = c(TRUE, TRUE, TRUE, TRUE, TRUE),
-      note = c(
-        "Babe Ruth manual two-way inclusion",
-        "John Montgomery Ward manual two-way inclusion",
-        "Martin Dihigo manual two-way inclusion",
-        "Bullet Rogan manual two-way inclusion",
-        "Leon Day manual two-way inclusion"
-      )
-    ),
-    two_way_override_path
-  )
-}
+two_way_override_path <- "_maintenance/selection/two_way_overrides.csv"
+if (!file.exists(two_way_override_path)) stop("Missing reviewed input: ", two_way_override_path, call. = FALSE)
 
 two_way_overrides <- read_csv(two_way_override_path, show_col_types = FALSE) %>%
   mutate(
@@ -754,19 +750,19 @@ two_way_player_summary <- two_way_overrides %>%
   ) %>%
   arrange(playerID)
 
-hall_players <- read_csv("data/hall_of_fame_lahman_players.csv", show_col_types = FALSE) %>% mutate(status = "Official Induction") %>% arrange(name)
-milestone_players <- if (file.exists("data/non_hof_milestone_players.csv")) {
-  read_csv("data/non_hof_milestone_players.csv", show_col_types = FALSE) %>% mutate(status = "Statistical Induction") %>% arrange(name)
+hall_players <- read_csv("_maintenance/work/roster/hall_of_fame_lahman_players.csv", show_col_types = FALSE) %>% mutate(status = "Official Induction") %>% arrange(name)
+milestone_players <- if (file.exists("_maintenance/work/roster/non_hof_milestone_players.csv")) {
+  read_csv("_maintenance/work/roster/non_hof_milestone_players.csv", show_col_types = FALSE) %>% mutate(status = "Statistical Induction") %>% arrange(name)
 } else {
   tibble()
 }
-active_players <- if (file.exists("data/active_hall_candidates.csv")) {
-  read_csv("data/active_hall_candidates.csv", show_col_types = FALSE) %>% mutate(status = "Active Induction") %>% arrange(name)
+active_players <- if (file.exists("_maintenance/work/roster/active_hall_candidates.csv")) {
+  read_csv("_maintenance/work/roster/active_hall_candidates.csv", show_col_types = FALSE) %>% mutate(status = "Active Induction") %>% arrange(name)
 } else {
   tibble()
 }
-retired_players <- if (file.exists("data/corrective_induction_players.csv")) {
-  read_csv("data/corrective_induction_players.csv", show_col_types = FALSE) %>% mutate(status = "Corrective Induction") %>% arrange(name)
+retired_players <- if (file.exists("_maintenance/work/roster/corrective_induction_players.csv")) {
+  read_csv("_maintenance/work/roster/corrective_induction_players.csv", show_col_types = FALSE) %>% mutate(status = "Corrective Induction") %>% arrange(name)
 } else {
   tibble()
 }
@@ -1345,17 +1341,17 @@ build_page_html <- function(player, page_prefix, side_copy, recent_note = "") {
 }
 
 write_official_page <- function(player) {
-  file_name <- file.path("players", paste0(player$playerID, ".html"))
+  file_name <- file.path(preview, "players", paste0(player$playerID, ".html"))
   writeLines(build_page_html(player, "..", "Official Induction"), file_name)
 }
 
 write_milestone_page <- function(player) {
-  file_name <- file.path("milestone-players", paste0(player$playerID, ".html"))
+  file_name <- file.path(preview, "milestone-players", paste0(player$playerID, ".html"))
   writeLines(build_page_html(player, "..", "Statistical Induction"), file_name)
 }
 
 write_active_page <- function(player) {
-  file_name <- file.path("active-players", paste0(player$playerID, ".html"))
+  file_name <- file.path(preview, "active-players", paste0(player$playerID, ".html"))
   writeLines(
     build_page_html(
       player,
@@ -1367,7 +1363,7 @@ write_active_page <- function(player) {
 }
 
 write_retired_page <- function(player) {
-  file_name <- file.path("retired-players", paste0(player$playerID, ".html"))
+  file_name <- file.path(preview, "retired-players", paste0(player$playerID, ".html"))
   writeLines(
     build_page_html(
       player,
@@ -1575,10 +1571,10 @@ count_generated_pages <- function(path, index_files = character()) {
   length(files)
 }
 
-official_count <- count_generated_pages("players", c("index.html", "hall_index.html"))
-milestone_count <- count_generated_pages("milestone-players", "milestone_index.html")
-active_count <- count_generated_pages("active-players", "active_index.html")
-corrective_count <- count_generated_pages("retired-players", "retired_index.html")
+official_count <- count_generated_pages(file.path(preview, "players"), c("index.html", "hall_index.html"))
+milestone_count <- count_generated_pages(file.path(preview, "milestone-players"), "milestone_index.html")
+active_count <- count_generated_pages(file.path(preview, "active-players"), "active_index.html")
+corrective_count <- count_generated_pages(file.path(preview, "retired-players"), "retired_index.html")
 total_count <- official_count + milestone_count + active_count + corrective_count
 
 hall_directory_html <- paste0(
@@ -1587,7 +1583,7 @@ hall_directory_html <- paste0(
   paste(hall_directory_rows, collapse = "\n"),
   '</tbody></table></div></section></main></div></body></html>'
 )
-writeLines(hall_directory_html, "players/hall_index.html")
+writeLines(hall_directory_html, file.path(preview, "players/hall_index.html"))
 
 directory_html <- paste0(
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Player Directory | Hall Ledger</title><link rel="stylesheet" href="../styles.css"><script defer src="../js/table-sort.js"></script><script defer src="../js/player-index.js"></script><script defer src="../js/player-search.js"></script></head><body><div class="page-shell"><header class="hero">', build_nav(".."),
@@ -1595,7 +1591,7 @@ directory_html <- paste0(
   paste(directory_rows, collapse = "\n"),
   '</tbody></table></div></section></main></div></body></html>'
 )
-writeLines(directory_html, "players/index.html")
+writeLines(directory_html, file.path(preview, "players/index.html"))
 
 milestone_directory_html <- paste0(
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Statistical Inductions | Hall Ledger</title><link rel="stylesheet" href="../styles.css"><script defer src="../js/table-sort.js"></script><script defer src="../js/player-index.js"></script><script defer src="../js/player-search.js"></script></head><body><div class="page-shell"><header class="hero">', build_nav(".."),
@@ -1603,7 +1599,7 @@ milestone_directory_html <- paste0(
   paste(milestone_directory_rows$row_html, collapse = "\n"),
   '</tbody></table></div></section></main></div></body></html>'
 )
-writeLines(milestone_directory_html, "milestone-players/milestone_index.html")
+writeLines(milestone_directory_html, file.path(preview, "milestone-players/milestone_index.html"))
 
 active_directory_html <- paste0(
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Active Inductions | Hall Ledger</title><link rel="stylesheet" href="../styles.css"><script defer src="../js/table-sort.js"></script><script defer src="../js/player-index.js"></script><script defer src="../js/player-search.js"></script></head><body><div class="page-shell"><header class="hero">', build_nav(".."),
@@ -1611,7 +1607,7 @@ active_directory_html <- paste0(
   paste(active_directory_rows$row_html, collapse = "\n"),
   '</tbody></table></div></section></main></div></body></html>'
 )
-writeLines(active_directory_html, "active-players/active_index.html")
+writeLines(active_directory_html, file.path(preview, "active-players/active_index.html"))
 
 retired_directory_html <- paste0(
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Corrective Inductions | Hall Ledger</title><link rel="stylesheet" href="../styles.css"><script defer src="../js/table-sort.js"></script><script defer src="../js/player-index.js"></script><script defer src="../js/player-search.js"></script></head><body><div class="page-shell"><header class="hero">', build_nav(".."),
@@ -1619,7 +1615,7 @@ retired_directory_html <- paste0(
   paste(retired_directory_rows$row_html, collapse = "\n"),
   '</tbody></table></div></section></main></div></body></html>'
 )
-writeLines(retired_directory_html, "retired-players/retired_index.html")
+writeLines(retired_directory_html, file.path(preview, "retired-players/retired_index.html"))
 
 home_html <- paste0(
   '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Hall Ledger</title><link rel="stylesheet" href="styles.css"><script defer src="js/player-index.js"></script><script defer src="js/player-search.js"></script><script defer src="js/home-featured-players.js"></script></head><body><div class="page-shell"><header class="hero">',
@@ -1633,7 +1629,7 @@ home_html <- paste0(
   '<article class="snapshot-card"><p class="snapshot-label">Corrective Inductions</p><p class="snapshot-value">', corrective_count, '</p><p class="snapshot-note">Retired players included through Hall Ledger&#39;s corrective lane.</p></article>',
   '</section></header><main><section class="section"><div class="future-grid featured-player-grid" data-featured-player-grid></div></section></main></div></body></html>'
 )
-writeLines(home_html, "index.html")
+writeLines(home_html, file.path(preview, "index.html"))
 
 search_index <- bind_rows(
   hall_players %>% transmute(name, playerID, status = "Official Induction", note = paste0("Inducted ", induction_year), path = paste0("players/", playerID, ".html")),
@@ -1653,13 +1649,13 @@ search_index <- bind_rows(
     path = paste0("retired-players/", playerID, ".html")
   )
 ) %>% arrange(name)
-writeLines(paste0("window.HALL_LEDGER_PLAYERS = ", toJSON(search_index, auto_unbox = TRUE, dataframe = "rows", na = "null"), ";"), "js/player-index.js")
+writeLines(paste0("window.HALL_LEDGER_PLAYERS = ", toJSON(search_index, auto_unbox = TRUE, dataframe = "rows", na = "null"), ";"), file.path(preview, "js/player-index.js"))
 
 two_way_player_list <- bind_rows(hall_players, milestone_players, active_players, retired_players) %>%
   distinct(playerID, name, status) %>%
   inner_join(two_way_player_summary, by = "playerID") %>%
   arrange(name)
-write_csv(two_way_player_list, "data/two_way_players.csv")
+write_csv(two_way_player_list, "_maintenance/generated/reports/two_way_players.csv")
 
 invisible(lapply(split(hall_players, seq_len(nrow(hall_players))), write_official_page))
 if (nrow(milestone_players) > 0) invisible(lapply(split(milestone_players, seq_len(nrow(milestone_players))), write_milestone_page))
@@ -1667,3 +1663,5 @@ if (nrow(active_players) > 0) invisible(lapply(split(active_players, seq_len(nro
 if (nrow(retired_players) > 0) invisible(lapply(split(retired_players, seq_len(nrow(retired_players))), write_retired_page))
 
 message("Finished building all player pages.")
+
+message("Legacy preview only: ", preview)

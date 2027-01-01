@@ -1,5 +1,7 @@
 # Builds the active-induction player dataset from Lahman data plus Hall Ledger seed choices.
 
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(Lahman)
   library(dplyr)
@@ -7,8 +9,6 @@ suppressPackageStartupMessages({
   library(stringr)
   library(tibble)
 })
-
-dir.create("data", showWarnings = FALSE)
 
 safe_first <- function(x) {
   x <- x[!is.na(x) & x != ""]
@@ -23,54 +23,8 @@ format_average <- function(num, den, digits = 3) {
   ifelse(den > 0, round(num / den, digits), NA_real_)
 }
 
-seed_path <- "data/active_hall_candidates_seed.csv"
-if (!file.exists(seed_path)) {
-  write_csv(
-    tibble(
-      playerID = c(
-        "ohtansh01", "sotoju01", "troutmi01", "freemfr01", "bettsmo01",
-        "judgeaa01", "lindofr01", "altuvjo01", "ramirjo01", "machama01",
-        "harpebr03", "arenano01", "stantmi03", "seageco01", "goldspa01",
-        "salech01", "degroja01", "colege01", "chapmar01", "janseke01"
-      ),
-      name = c(
-        "Shohei Ohtani", "Juan Soto", "Mike Trout", "Freddie Freeman", "Mookie Betts",
-        "Aaron Judge", "Francisco Lindor", "Jose Altuve", "Jose Ramirez", "Manny Machado",
-        "Bryce Harper", "Nolan Arenado", "Giancarlo Stanton", "Corey Seager", "Paul Goldschmidt",
-        "Chris Sale", "Jacob deGrom", "Gerrit Cole", "Aroldis Chapman", "Kenley Jansen"
-      ),
-      active_status = c(
-        "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player",
-        "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player",
-        "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player",
-        "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player", "Active Hall Player"
-      ),
-      active_note = c(
-        "A historic two-way peak and multiple MVPs already make him a Hall Ledger Hall of Famer.",
-        "An elite age-curve and on-base profile already put him on a Hall Ledger Hall of Fame level.",
-        "An MVP peak and all-around value already built a Hall Ledger Hall-level resume.",
-        "Long-term star production and consistency already place him on Hall Ledger.",
-        "MVP-level peak plus all-around value already make him one of the clearest active Hall Ledger cases.",
-        "Historic power seasons and MVP-level peak already make him a major Hall Ledger case.",
-        "Elite two-way shortstop value already gives him a Hall Ledger Hall-level resume.",
-        "An MVP second-base resume with star-level October visibility already puts him on Hall Ledger.",
-        "Sustained elite production at third base already gives him a Hall Ledger Hall case.",
-        "Long-run star value and a premium-position resume already put him on Hall Ledger.",
-        "Two MVPs and a star-level peak already make him a Hall Ledger Hall of Famer.",
-        "A historic Gold Glove stack at third base already anchors a Hall Ledger Hall case.",
-        "His MVP peak and power resume already put him in the Hall Ledger Hall conversation.",
-        "His October resume, star shortstop peak, and championship-level production already make him an active Hall Ledger case.",
-        "His MVP season and long-run first-base production already make him a Hall Ledger Hall case.",
-        "His Cy Young peak and strikeout-heavy left-handed resume already make him a Hall Ledger Hall case.",
-        "His Cy Young peak and dominant run prevention already make him a Hall Ledger Hall case.",
-        "His Cy Young resume and long-run ace value already put him on Hall Ledger.",
-        "A historic relief peak and long-run closer value already make him a Hall Ledger Hall case.",
-        "An elite closer resume with sustained save totals already makes him a Hall Ledger Hall case."
-      )
-    ),
-    seed_path
-  )
-}
+seed_path <- "_maintenance/selection/active_hall_candidates_seed.csv"
+if (!file.exists(seed_path)) stop("Missing reviewed input: ", seed_path, call. = FALSE)
 
 active_seed <- read_csv(seed_path, show_col_types = FALSE) %>%
   filter(!playerID %in% c("verlaju01", "scherma01")) %>%
@@ -245,6 +199,6 @@ active_players <- active_seed %>%
   ) %>%
   arrange(name)
 
-write_csv(active_players, "data/active_hall_candidates.csv")
+write_csv(active_players, "_maintenance/work/roster/active_hall_candidates.csv")
 
-message("Wrote data/active_hall_candidates.csv")
+message("Wrote _maintenance/work/roster/active_hall_candidates.csv")

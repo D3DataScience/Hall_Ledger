@@ -1,6 +1,8 @@
 # Hall Ledger non-HOF milestone player builder
 
 # Builds the statistical-induction player dataset from Hall Ledger milestone rules and Lahman data.
+sys.source("Scripts/prepare_work.R", envir = environment())
+
 suppressPackageStartupMessages({
   library(Lahman)
   library(dplyr)
@@ -9,8 +11,6 @@ suppressPackageStartupMessages({
   library(tibble)
   library(purrr)
 })
-
-dir.create("data", showWarnings = FALSE)
 
 safe_first <- function(x) {
   x <- x[!is.na(x) & x != ""]
@@ -254,6 +254,6 @@ milestone_players <- players_people %>%
   select(playerID, name, birthYear, debut, finalGame, bbref_url, player_context, year_note, primary_position, positions, teams, team_timeline, batting_games, hits, home_runs, runs_batted_in, stolen_bases, batting_average, pitching_games, strikeouts, wins, losses, saves, innings_pitched, earned_run_average, qualifying_milestones, milestone_class_year, major_awards, all_star_selections, title_awards) %>%
   arrange(name)
 
-write_csv(milestone_players, "data/non_hof_milestone_players.csv")
+write_csv(milestone_players, "_maintenance/work/roster/non_hof_milestone_players.csv")
 
-message("Wrote data/non_hof_milestone_players.csv")
+message("Wrote _maintenance/work/roster/non_hof_milestone_players.csv")
