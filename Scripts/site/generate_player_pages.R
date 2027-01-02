@@ -374,6 +374,7 @@ pitching_yearly_clubs <- Pitching %>%
 career_batting_clubs <- batting_team_seasons %>%
   group_by(playerID) %>%
   summarise(
+    career_hits = sum(hits, na.rm = TRUE),
     career_home_runs = sum(home_runs, na.rm = TRUE),
     .groups = "drop"
   )
@@ -386,6 +387,9 @@ career_pitching_clubs <- pitching_team_seasons %>%
   )
 
 raw_club_memberships <- bind_rows(
+  career_batting_clubs %>%
+    filter(career_hits >= 3000) %>%
+    transmute(playerID, club_label = "3,000 Hit Club", club_code = "3000 H"),
   career_batting_clubs %>%
     filter(career_home_runs >= 500) %>%
     transmute(playerID, club_label = "500 HR Club", club_code = "500 HR"),

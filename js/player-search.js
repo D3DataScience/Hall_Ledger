@@ -12,7 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Search helpers for matching names and building links.
   const buildHref = (path) => `${basePrefix}${path}`;
-  const normalize = (value) => value.trim().toLowerCase();
+  const normalize = (value) => value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
   const findMatches = (query, limit = 8) => {
     const normalizedQuery = normalize(query);

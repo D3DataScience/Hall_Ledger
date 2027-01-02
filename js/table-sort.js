@@ -139,6 +139,44 @@ async function readLedgerTables(page) {
   return data;
 }
 
+function hitClubEligible(tables) {
+  const batting = tables.find(table => table.layout === "bat");
+  if (!batting) return false;
+  const column = batting.headers.indexOf("H");
+  // The career footer spans Year, Team and Age.
+  const hits = batting.totals[column - 3];
+  return column >= 3 && /^\d+$/.test(hits) && Number(hits) >= 3000;
+}
+
+function syncHitClub(tables) {
+  const side = document.querySelector(".player-card-side");
+  if (!side?.querySelectorAll) return;
+  const label = "3,000 Hit Club";
+  const current = Array.from(side.querySelectorAll(".club-chip-title"))
+    .find(title => title.textContent === label);
+  if (!hitClubEligible(tables)) {
+    current?.closest(".club-chip").remove();
+    return;
+  }
+  if (current) return;
+  let grid = side.querySelector(".player-club-chip-grid");
+  if (!grid) {
+    const block = document.createElement("div");
+    block.className = "player-club-block";
+    grid = document.createElement("div");
+    grid.className = "player-club-chip-grid";
+    block.append(grid);
+    side.append(block);
+  }
+  const chip = document.createElement("span");
+  chip.className = "club-chip";
+  const title = document.createElement("span");
+  title.className = "club-chip-title";
+  title.textContent = label;
+  chip.append(title);
+  grid.append(chip);
+}
+
 function careerLedgerWar(tables) {
   // Both displayed roles contribute. Add integer tenths to avoid decimal drift.
   let tenths = 0;
@@ -228,6 +266,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const war = sidebar && careerLedgerWar(data.tables);
     apply.forEach(commit => commit());
     if (sidebar) sidebar.textContent = war;
+    syncHitClub(data.tables);
   } catch {
     // Offline, unavailable or incompatible API. The original HTML remains usable.
   }

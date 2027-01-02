@@ -38,21 +38,6 @@
         chips: [["GG", "Gold Glove (3)"], ["MVP", "MVP (1)"]]
       },
       {
-        id: "mayswi01",
-        label: "Official Induction",
-        name: "Willie Mays",
-        href: "./players/mayswi01.html",
-        image: "./images/players/mayswi01.jpg",
-        stats: [
-          ["fWAR", "149.8"],
-          ["Hits", "3,283"],
-          ["HR", "660"],
-          ["RBI", "1,903"],
-          ["BA", ".302"]
-        ],
-        chips: [["GG", "Gold Glove (12)"], ["MVP", "MVP (2)"]]
-      },
-      {
         id: "cobbty01",
         label: "Official Induction",
         name: "Ty Cobb",
@@ -66,10 +51,27 @@
           ["BA", ".366"]
         ],
         chips: [["MVP", "MVP (1)"]]
+      }
+    ],
+    statistical: [
+      {
+        id: "mayswi01",
+        label: "Automatic Induction",
+        name: "Willie Mays",
+        href: "./players/mayswi01.html",
+        image: "./images/players/mayswi01.jpg",
+        stats: [
+          ["fWAR", "149.8"],
+          ["Hits", "3,283"],
+          ["HR", "660"],
+          ["RBI", "1,903"],
+          ["BA", ".302"]
+        ],
+        chips: [["GG", "Gold Glove (12)"], ["MVP", "MVP (2)"]]
       },
       {
         id: "gehrilo01",
-        label: "Official Induction",
+        label: "Automatic Induction",
         name: "Lou Gehrig",
         href: "./players/gehrilo01.html",
         image: "./images/players/gehrilo01.jpg",
@@ -84,7 +86,7 @@
       },
       {
         id: "hornsro01",
-        label: "Official Induction",
+        label: "Automatic Induction",
         name: "Rogers Hornsby",
         href: "./players/hornsro01.html",
         image: "./images/players/hornsro01.jpg",
@@ -96,9 +98,7 @@
           ["BA", ".358"]
         ],
         chips: [["MVP", "MVP (2)"]]
-      }
-    ],
-    statistical: [
+      },
       {
         id: "bondsba01",
         label: "Automatic Induction",
@@ -143,12 +143,10 @@
           ["WHIP", "1.17"]
         ],
         chips: [["CY", "Cy Young (7)"], ["MVP", "MVP (1)"]]
-      }
-    ],
-    active: [
+      },
       {
         id: "ohtansh01",
-        label: "Active Induction",
+        label: "Automatic Induction",
         name: "Shohei Ohtani",
         href: "./active-players/ohtansh01.html",
         image: "./images/players/ohtansh01.jpg",
@@ -163,7 +161,7 @@
       },
       {
         id: "judgeaa01",
-        label: "Active Induction",
+        label: "Automatic Induction",
         name: "Aaron Judge",
         href: "./active-players/judgeaa01.html",
         image: "./images/players/judgeaa01.jpg",
@@ -178,7 +176,7 @@
       },
       {
         id: "troutmi01",
-        label: "Active Induction",
+        label: "Automatic Induction",
         name: "Mike Trout",
         href: "./active-players/troutmi01.html",
         image: "./images/players/troutmi01.jpg",
@@ -190,7 +188,9 @@
           ["BA", ".294"]
         ],
         chips: [["MVP", "MVP (3)"], ["SS", "Silver Slugger (9)"]]
-      },
+      }
+    ],
+    active: [
       {
         id: "bettsmo01",
         label: "Active Induction",
@@ -205,6 +205,15 @@
           ["BA", ".290"]
         ],
         chips: [["GG", "Gold Glove (6)"], ["MVP", "MVP (1)"], ["SS", "Silver Slugger (6)"]]
+      },
+      {
+        id: "freemfr01",
+        label: "Active Induction",
+        name: "Freddie Freeman",
+        href: "./active-players/freemfr01.html",
+        image: "./images/players/freemfr01.jpg",
+        stats: [["fWAR", "64.9"], ["Hits", "2,434"], ["HR", "367"], ["RBI", "1,323"]],
+        chips: [["GG", "Gold Glove (1)"], ["MVP", "MVP (1)"], ["SS", "Silver Slugger (3)"]]
       }
     ],
     corrective: [
